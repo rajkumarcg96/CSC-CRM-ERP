@@ -119,13 +119,38 @@
 
     <script>
         // ⚠️ API URL AUR UPI ID ⚠️
-        const API_URL = "https://script.google.com/macros/s/AKfycbyhfNb1GCKUGX8tacDlZPqQdI-iB7vRSfiStRbVWjySFOvWzxkw_yQn7YIU7SQYaaOxLA/exec"; 
+        const API_URL = "https://script.google.com/macros/s/AKfycbyhfNb1GCKUGX8tacDlZPqQdI-iB7vRSfiStRbVWjySFOvWzxkw_yQn7YIU7SQYaaOxLA/exec";
+        const originalFetch = window.fetch;
+        window.fetch = function() {
+            if (arguments[1] && arguments[1].body && typeof arguments[1].body === 'string') {
+                try {
+                    let bodyObj = JSON.parse(arguments[1].body);
+                    if (!bodyObj.token) {
+                        bodyObj.token = localStorage.getItem("gyanToken");
+                        arguments[1].body = JSON.stringify(bodyObj);
+                    }
+                } catch(e) {}
+            }
+            return originalFetch.apply(this, arguments).then(async (res) => {
+                const clonedRes = res.clone();
+                try {
+                    const data = await clonedRes.json();
+                    if (data.status === "error" && data.message.includes("Unauthorized access")) {
+                        localStorage.clear();
+                        window.location.href = "login.html";
+                    }
+                } catch(e) {}
+                return res;
+            });
+        };
+
         const UPI_ID = "globalit7@ybl"; 
         
         const user = localStorage.getItem("gyanUser");
         const role = localStorage.getItem("gyanRole") || "Operator";
         let userPerms = localStorage.getItem("gyanPerms") || "";
-        if(!user) window.location.href = "login.html";
+        const token = localStorage.getItem("gyanToken");
+        if(!user || !token) window.location.href = "login.html";
         
         document.getElementById("userDisplay").innerText = "👤 " + user + " (" + role + ")";
         document.getElementById("welcomeName").innerText = user;

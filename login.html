@@ -42,6 +42,8 @@
                     msg.style.color = "green"; msg.innerText = "Login Success! Redirecting...";
                     localStorage.setItem("gyanUser", data.user.name);
                     localStorage.setItem("gyanRole", data.user.role);
+                    localStorage.setItem("gyanToken", data.user.token);
+                    localStorage.setItem("gyanPerms", data.user.permissions);
                     setTimeout(() => { window.location.href = "dashboard.html"; }, 1000);
                 } else {
                     btn.disabled = false; btn.innerText = "Login Securely";

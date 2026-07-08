@@ -3,22 +3,68 @@
  */
 
 // ⚠️ यहाँ अपने Google Drive फोल्डर की ID डालें ⚠️
-var PHOTO_FOLDER_ID = "1lcZoIIlEx3A8JgLmbeQxJ-KaZ7kdFxlB"; 
+var PHOTO_FOLDER_ID = "1lcZoIIlEx3A8JgLmbeQxJ-KaZ7kdFxlB";
+var SECRET_KEY = PropertiesService.getScriptProperties().getProperty("JWT_SECRET");
+if (!SECRET_KEY) throw new Error("JWT_SECRET script property is missing.");
+
+function createToken(payload) {
+  payload.exp = Math.floor(Date.now() / 1000) + (60 * 60 * 24); // 24 hours
+  var header = Utilities.base64EncodeWebSafe(JSON.stringify({alg: "HS256", typ: "JWT"})).replace(/=+$/, '');
+  var payloadStr = Utilities.base64EncodeWebSafe(JSON.stringify(payload)).replace(/=+$/, '');
+  var signatureBytes = Utilities.computeHmacSha256Signature(header + "." + payloadStr, SECRET_KEY);
+  var signature = Utilities.base64EncodeWebSafe(signatureBytes).replace(/=+$/, '');
+  return header + "." + payloadStr + "." + signature;
+}
+
+function verifyToken(token) {
+  if (!token) return null;
+  var parts = token.split('.');
+  if (parts.length !== 3) return null;
+  var header = parts[0];
+  var payloadStr = parts[1];
+  var signature = parts[2];
+
+  var expectedSignatureBytes = Utilities.computeHmacSha256Signature(header + "." + payloadStr, SECRET_KEY);
+  var expectedSignature = Utilities.base64EncodeWebSafe(expectedSignatureBytes).replace(/=+$/, '');
+
+  if (signature === expectedSignature) {
+    try {
+      var decodedPayload = Utilities.newBlob(Utilities.base64DecodeWebSafe(payloadStr)).getDataAsString();
+      var parsed = JSON.parse(decodedPayload);
+      if (parsed.exp && parsed.exp < Math.floor(Date.now() / 1000)) return null; // Token expired
+      return parsed;
+    } catch(e) {
+      return null;
+    }
+  }
+  return null;
+}
 
 function doPost(e) {
   var requestData = JSON.parse(e.postData.contents);
   var action = requestData.action;
   var data = requestData.data;
+  var token = requestData.token;
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  
+
   try {
+    // AUTHORIZATION CHECK
+    var publicActions = ["login", "trackStatus", "customerLogin"];
+    if (publicActions.indexOf(action) === -1) {
+      var decoded = verifyToken(token);
+      if (!decoded) {
+        return res("error", "Unauthorized access. Please login again.");
+      }
+    }
+
     // 1. LOGIN
     if (action == "login") {
-      var rows = ss.getSheetByName("Users").getDataRange().getValues(); 
+      var rows = ss.getSheetByName("Users").getDataRange().getValues();
       for (var i = 1; i < rows.length; i++) {
         if (rows[i][3].toString().trim() == data.phone.toString().trim() && rows[i][4].toString().trim() == data.password.toString().trim()) {
           if(rows[i][6] !== "Active") return res("error", "Account Blocked hai!");
-          return res("success", "Login Successful", { name: rows[i][2], role: rows[i][5], permissions: rows[i][11] });
+          var authToken = createToken({ phone: rows[i][3], role: rows[i][5] });
+          return res("success", "Login Successful", { name: rows[i][2], role: rows[i][5], permissions: rows[i][11], token: authToken });
         }
       }
       return res("error", "Galat Mobile Number ya Password!");
@@ -35,7 +81,7 @@ function doPost(e) {
     }
     if (action == "getGroups") {
       var sheet = ss.getSheetByName("Groups");
-      var list = ["General", "VIP", "B2B / Partner"]; 
+      var list = ["General", "VIP", "B2B / Partner"];
       if(sheet) {
         var rows = sheet.getDataRange().getValues();
         for (var i = 1; i < rows.length; i++) { if(rows[i][0] && !list.includes(rows[i][0])) list.push(rows[i][0]); }
@@ -132,7 +178,7 @@ function doPost(e) {
       sheet.appendRow([tRow, "TXN-"+(5000+tRow), new Date(), data.phone, data.service, data.operator, data.appFee, data.bankCharge, data.serviceCharge, data.totalAmount, "Pending", data.workStatus, data.followUpDate]);
       return res("success", "Transaction Save! Cashier ke paas bhej di gayi.");
     }
-    
+
     // 6. TASKS & STATUS
     if (action == "getTasks") { var rows=ss.getSheetByName("Transactions").getDataRange().getValues(); var tasks=[]; for(var i=rows.length-1;i>=Math.max(1,rows.length-50);i--){ if(rows[i][11]!=="Completed") tasks.push({rowIdx:i+1, id:rows[i][1], name:rows[i][3], service:rows[i][4], status:rows[i][11], operator:rows[i][5], dueDate:rows[i][12]}); } return res("success","Tasks Fetched",{list:tasks}); }
     if (action == "updateWorkStatus") { ss.getSheetByName("Transactions").getRange(data.rowIdx, 12).setValue(data.newStatus); return res("success","Status Update Ho Gaya!"); }
