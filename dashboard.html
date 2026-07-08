@@ -125,7 +125,7 @@
         const user = localStorage.getItem("gyanUser");
         const role = localStorage.getItem("gyanRole") || "Operator";
         let userPerms = localStorage.getItem("gyanPerms") || "";
-        if(!user) window.location.href = "login.html";
+        if(!user) { window.location.replace("login.html"); document.documentElement.innerHTML = ""; throw new Error("Unauthorized"); }
         
         document.getElementById("userDisplay").innerText = "👤 " + user + " (" + role + ")";
         document.getElementById("welcomeName").innerText = user;
