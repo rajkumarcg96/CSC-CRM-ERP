@@ -3,18 +3,18 @@
  */
 
 // ⚠️ यहाँ अपने Google Drive फोल्डर की ID डालें ⚠️
-var PHOTO_FOLDER_ID = "1lcZoIIlEx3A8JgLmbeQxJ-KaZ7kdFxlB"; 
+var PHOTO_FOLDER_ID = "1lcZoIIlEx3A8JgLmbeQxJ-KaZ7kdFxlB";
 
 function doPost(e) {
-  var requestData = JSON.parse(e.postData.contents);
-  var action = requestData.action;
-  var data = requestData.data;
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  
   try {
+    var requestData = JSON.parse(e.postData.contents);
+    var action = requestData.action;
+    var data = requestData.data;
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
     // 1. LOGIN
     if (action == "login") {
-      var rows = ss.getSheetByName("Users").getDataRange().getValues(); 
+      var rows = ss.getSheetByName("Users").getDataRange().getValues();
       for (var i = 1; i < rows.length; i++) {
         if (rows[i][3].toString().trim() == data.phone.toString().trim() && rows[i][4].toString().trim() == data.password.toString().trim()) {
           if(rows[i][6] !== "Active") return res("error", "Account Blocked hai!");
@@ -35,7 +35,7 @@ function doPost(e) {
     }
     if (action == "getGroups") {
       var sheet = ss.getSheetByName("Groups");
-      var list = ["General", "VIP", "B2B / Partner"]; 
+      var list = ["General", "VIP", "B2B / Partner"];
       if(sheet) {
         var rows = sheet.getDataRange().getValues();
         for (var i = 1; i < rows.length; i++) { if(rows[i][0] && !list.includes(rows[i][0])) list.push(rows[i][0]); }
@@ -132,7 +132,7 @@ function doPost(e) {
       sheet.appendRow([tRow, "TXN-"+(5000+tRow), new Date(), data.phone, data.service, data.operator, data.appFee, data.bankCharge, data.serviceCharge, data.totalAmount, "Pending", data.workStatus, data.followUpDate]);
       return res("success", "Transaction Save! Cashier ke paas bhej di gayi.");
     }
-    
+
     // 6. TASKS & STATUS
     if (action == "getTasks") { var rows=ss.getSheetByName("Transactions").getDataRange().getValues(); var tasks=[]; for(var i=rows.length-1;i>=Math.max(1,rows.length-50);i--){ if(rows[i][11]!=="Completed") tasks.push({rowIdx:i+1, id:rows[i][1], name:rows[i][3], service:rows[i][4], status:rows[i][11], operator:rows[i][5], dueDate:rows[i][12]}); } return res("success","Tasks Fetched",{list:tasks}); }
     if (action == "updateWorkStatus") { ss.getSheetByName("Transactions").getRange(data.rowIdx, 12).setValue(data.newStatus); return res("success","Status Update Ho Gaya!"); }
@@ -174,4 +174,4 @@ function res(status, msg, userObj = null) {
   var output = {"status": status, "message": msg};
   if(userObj) output.user = userObj;
   return ContentService.createTextOutput(JSON.stringify(output)).setMimeType(ContentService.MimeType.JSON);
-}
+}if (typeof module !== 'undefined') { module.exports = { doPost, res }; }
