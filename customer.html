@@ -111,6 +111,7 @@
         .then(res => res.json()).then(d => {
             btn.innerText = originalText;
             if(d.status === "success") {
+                if (d.user.token) localStorage.setItem("gyanToken", d.user.token);
                 document.getElementById('quickResult').style.display = 'block';
                 document.getElementById('resService').innerText = d.user.service;
                 let badge = document.getElementById('resStatus');
