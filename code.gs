@@ -87,9 +87,9 @@ function doPost(e) {
       var rows = sheet.getDataRange().getValues();
       for(var i=1; i<rows.length; i++) {
         if(rows[i][4].toString() === data.oldPhone.toString()) {
-          sheet.getRange(i+1, 3).setValue(data.name); sheet.getRange(i+1, 4).setValue(data.fatherName);
-          sheet.getRange(i+1, 5).setValue(data.phone); sheet.getRange(i+1, 6).setValue(data.email);
-          sheet.getRange(i+1, 8).setValue(data.address); sheet.getRange(i+1, 12).setValue(data.group);
+          sheet.getRange(i+1, 3, 1, 4).setValues([[data.name, data.fatherName, data.phone, data.email]]);
+          sheet.getRange(i+1, 8).setValue(data.address);
+          sheet.getRange(i+1, 12).setValue(data.group);
           return res("success", "Customer Details Updated!");
         }
       }
