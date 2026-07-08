@@ -16,9 +16,27 @@ function doPost(e) {
     if (action == "login") {
       var rows = ss.getSheetByName("Users").getDataRange().getValues(); 
       for (var i = 1; i < rows.length; i++) {
-        if (rows[i][3].toString().trim() == data.phone.toString().trim() && rows[i][4].toString().trim() == data.password.toString().trim()) {
-          if(rows[i][6] !== "Active") return res("error", "Account Blocked hai!");
-          return res("success", "Login Successful", { name: rows[i][2], role: rows[i][5], permissions: rows[i][11] });
+        if (rows[i][3].toString().trim() == data.phone.toString().trim()) {
+          var storedValue = rows[i][4] ? rows[i][4].toString().trim() : "";
+          var salt = rows[i][13] ? rows[i][13].toString().trim() : "";
+          var inputPassword = data.password.toString().trim();
+
+          var isMatch = false;
+          if (salt) {
+            var signature = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, inputPassword + salt);
+            var hash = signature.map(function(byte) {
+              var v = (byte < 0) ? 256 + byte : byte;
+              return ("0" + v.toString(16)).slice(-2);
+            }).join("");
+            if (hash === storedValue) isMatch = true;
+          } else {
+            if (storedValue === inputPassword) isMatch = true;
+          }
+
+          if (isMatch) {
+            if(rows[i][6] !== "Active") return res("error", "Account Blocked hai!");
+            return res("success", "Login Successful", { name: rows[i][2], role: rows[i][5], permissions: rows[i][11] });
+          }
         }
       }
       return res("error", "Galat Mobile Number ya Password!");
@@ -60,7 +78,13 @@ function doPost(e) {
         } catch(err) { photoUrl = ""; }
       }
       var defaultPerms = (data.role === "Admin" || data.role === "Manager") ? "all" : "add_cust,add_txn";
-      sheet.appendRow([sheet.getLastRow(), empId, data.fullName, data.phone, data.password, data.role, "Active", new Date(), data.fName, data.email, data.idNum, defaultPerms, photoUrl]);
+      var salt = Utilities.getUuid();
+      var signature = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, data.password + salt);
+      var hash = signature.map(function(byte) {
+        var v = (byte < 0) ? 256 + byte : byte;
+        return ("0" + v.toString(16)).slice(-2);
+      }).join("");
+      sheet.appendRow([sheet.getLastRow(), empId, data.fullName, data.phone, hash, data.role, "Active", new Date(), data.fName, data.email, data.idNum, defaultPerms, photoUrl, salt]);
       return res("success", "Staff Added Successfully!", { empId: empId, name: data.fullName, role: data.role, phone: data.phone, photoUrl: photoUrl });
     }
     if (action == "getAllUsers") {
