@@ -38,7 +38,14 @@ function doPost(e) {
       var list = ["General", "VIP", "B2B / Partner"]; 
       if(sheet) {
         var rows = sheet.getDataRange().getValues();
-        for (var i = 1; i < rows.length; i++) { if(rows[i][0] && !list.includes(rows[i][0])) list.push(rows[i][0]); }
+        var listSet = new Set(list);
+        for (var i = 1; i < rows.length; i++) {
+          var val = rows[i][0];
+          if(val && !listSet.has(val)) {
+            listSet.add(val);
+            list.push(val);
+          }
+        }
       }
       return res("success", "Groups Fetched", { list: list });
     }
