@@ -24,7 +24,7 @@
 
     <script>
         // YAHAN APNA GOOGLE SCRIPT URL DALEIN
-        const API_URL = "https://script.google.com/macros/s/AKfycbwpWgQgw2KoRI9Jv_Ra60ujdbweUTXU2CdL348X1EX45TQPm08T5pKOJCXasHxwiP5Fjg/exec"; 
+        const API_URL = "https://script.google.com/macros/s/AKfycbwpWgQgw2KoRI9Jv_Ra60ujdbweUTXU2CdL348X1EX45TQPm08T5pKOJCXasHxwiP5Fjg/exec";
 
         document.getElementById('loginForm').addEventListener('submit', function(e) {
             e.preventDefault();
@@ -32,9 +32,12 @@
             const msg = document.getElementById('msg');
             btn.innerText = "Authenticating..."; btn.disabled = true; msg.innerText = "";
 
+            const phoneVal = document.getElementById('phone').value;
+            const passwordVal = document.getElementById('password').value;
+
             fetch(API_URL, {
                 method: 'POST',
-                body: JSON.stringify({ action: "login", data: { phone: document.getElementById('phone').value, password: document.getElementById('password').value } })
+                body: JSON.stringify({ action: "login", data: { phone: phoneVal, password: passwordVal } })
             })
             .then(res => res.json())
             .then(data => {
@@ -42,6 +45,7 @@
                     msg.style.color = "green"; msg.innerText = "Login Success! Redirecting...";
                     localStorage.setItem("gyanUser", data.user.name);
                     localStorage.setItem("gyanRole", data.user.role);
+                    localStorage.setItem("gyanToken", btoa(phoneVal + ":" + passwordVal));
                     setTimeout(() => { window.location.href = "dashboard.html"; }, 1000);
                 } else {
                     btn.disabled = false; btn.innerText = "Login Securely";
