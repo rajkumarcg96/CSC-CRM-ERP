@@ -175,3 +175,6 @@ function res(status, msg, userObj = null) {
   if(userObj) output.user = userObj;
   return ContentService.createTextOutput(JSON.stringify(output)).setMimeType(ContentService.MimeType.JSON);
 }
+if (typeof module !== 'undefined') {
+  module.exports = { doPost, res };
+}
