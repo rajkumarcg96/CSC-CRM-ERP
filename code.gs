@@ -3,7 +3,7 @@
  */
 
 // ⚠️ यहाँ अपने Google Drive फोल्डर की ID डालें ⚠️
-var PHOTO_FOLDER_ID = "1lcZoIIlEx3A8JgLmbeQxJ-KaZ7kdFxlB"; 
+var PHOTO_FOLDER_ID = PropertiesService.getScriptProperties().getProperty("PHOTO_FOLDER_ID") || "";
 
 function doPost(e) {
   var requestData = JSON.parse(e.postData.contents);
