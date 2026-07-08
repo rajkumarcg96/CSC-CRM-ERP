@@ -78,20 +78,19 @@ function doPost(e) {
     if (action == "addCustomer") {
       var sheet = ss.getSheetByName("Customers");
       var rows = sheet.getDataRange().getValues();
-      for(var j=1; j<rows.length; j++) { if(rows[j][4].toString() === data.phone.toString()) return res("error", "Duplicate Mobile!"); }
+      if (getCustomerRowIndexByPhone(rows, data.phone) !== -1) return res("error", "Duplicate Mobile!");
       sheet.appendRow([sheet.getLastRow(), "C-" + (1000 + sheet.getLastRow()), data.name, data.fatherName, data.phone, data.email, data.dob, data.address, data.idProof, 0, new Date(), data.group]);
       return res("success", "Customer Register Ho Gaya!");
     }
     if (action == "editCustomer") {
       var sheet = ss.getSheetByName("Customers");
       var rows = sheet.getDataRange().getValues();
-      for(var i=1; i<rows.length; i++) {
-        if(rows[i][4].toString() === data.oldPhone.toString()) {
-          sheet.getRange(i+1, 3).setValue(data.name); sheet.getRange(i+1, 4).setValue(data.fatherName);
-          sheet.getRange(i+1, 5).setValue(data.phone); sheet.getRange(i+1, 6).setValue(data.email);
-          sheet.getRange(i+1, 8).setValue(data.address); sheet.getRange(i+1, 12).setValue(data.group);
-          return res("success", "Customer Details Updated!");
-        }
+      var i = getCustomerRowIndexByPhone(rows, data.oldPhone);
+      if (i !== -1) {
+        sheet.getRange(i+1, 3).setValue(data.name); sheet.getRange(i+1, 4).setValue(data.fatherName);
+        sheet.getRange(i+1, 5).setValue(data.phone); sheet.getRange(i+1, 6).setValue(data.email);
+        sheet.getRange(i+1, 8).setValue(data.address); sheet.getRange(i+1, 12).setValue(data.group);
+        return res("success", "Customer Details Updated!");
       }
       return res("error", "Customer nahi mila!");
     }
@@ -140,7 +139,7 @@ function doPost(e) {
 
     // 7. CASHIER & PAYMENTS
     if (action == "getCashierQueue") { var rows=ss.getSheetByName("Transactions").getDataRange().getValues(); var q=[]; for(var i=1;i<rows.length;i++){ if(rows[i][10]==="Pending") q.push({id:rows[i][1], phone:rows[i][3], service:rows[i][4], amount:rows[i][9]}); } return res("success","Queue Fetched",{list:q}); }
-    if (action == "collectPayment") { var txnSheet=ss.getSheetByName("Transactions"); var txnRows=txnSheet.getDataRange().getValues(); for(var i=1;i<txnRows.length;i++){ if(txnRows[i][1]===data.txnId){ txnSheet.getRange(i+1,11).setValue("Paid via "+data.payMode); break; } } var udharAmount=Number(data.udharAmount); if(udharAmount>0){ var custSheet=ss.getSheetByName("Customers"); var custRows=custSheet.getDataRange().getValues(); for(var j=1;j<custRows.length;j++){ if(custRows[j][4].toString()===data.phone.toString()){ custSheet.getRange(j+1,10).setValue((Number(custRows[j][9])||0)+udharAmount); break; } } } return res("success","Payment Successfully Collected!"); }
+    if (action == "collectPayment") { var txnSheet=ss.getSheetByName("Transactions"); var txnRows=txnSheet.getDataRange().getValues(); for(var i=1;i<txnRows.length;i++){ if(txnRows[i][1]===data.txnId){ txnSheet.getRange(i+1,11).setValue("Paid via "+data.payMode); break; } } var udharAmount=Number(data.udharAmount); if(udharAmount>0){ var custSheet=ss.getSheetByName("Customers"); var custRows=custSheet.getDataRange().getValues(); var j=getCustomerRowIndexByPhone(custRows, data.phone); if(j !== -1){ custSheet.getRange(j+1,10).setValue((Number(custRows[j][9])||0)+udharAmount); } } return res("success","Payment Successfully Collected!"); }
     if (action == "getKhata") { var rows=ss.getSheetByName("Customers").getDataRange().getValues(); var khata=[]; for(var i=1;i<rows.length;i++){ if(Number(rows[i][9])>0) khata.push({name:rows[i][2], phone:rows[i][4], balance:rows[i][9]}); } return res("success","Khata Fetched",{list:khata}); }
 
     // 8. DASHBOARD & REPORTS (ALL 5 REPORTS)
@@ -174,4 +173,13 @@ function res(status, msg, userObj = null) {
   var output = {"status": status, "message": msg};
   if(userObj) output.user = userObj;
   return ContentService.createTextOutput(JSON.stringify(output)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function getCustomerRowIndexByPhone(rows, phone) {
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][4].toString() === phone.toString()) {
+      return i;
+    }
+  }
+  return -1;
 }
