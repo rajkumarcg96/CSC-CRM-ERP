@@ -160,7 +160,37 @@
         // STAFF
         let base64Photo = ""; document.getElementById('sPhoto').addEventListener('change', function(e) { let file = e.target.files[0]; if(file) { let reader = new FileReader(); reader.onload = function(re) { base64Photo = re.target.result; }; reader.readAsDataURL(file); }});
         document.getElementById('staffForm').onsubmit = (e) => { e.preventDefault(); let btn = document.getElementById('addStaffBtn'); btn.innerText = "Creating..."; const data = { fullName: document.getElementById('sn').value, fName: document.getElementById('sfName').value, email: document.getElementById('sEmail').value, idNum: document.getElementById('sIdNum').value, phone: document.getElementById('sp').value, role: document.getElementById('sr').value, password: document.getElementById('spas').value, photoData: base64Photo }; fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: "addUser", data: data }) }).then(res => res.json()).then(d => { alert(d.message); e.target.reset(); btn.innerText = "Create Account & Generate ID"; document.getElementById('printIdName').innerText = d.user.name; document.getElementById('printIdRole').innerText = d.user.role.toUpperCase(); document.getElementById('printIdEmp').innerText = d.user.empId; document.getElementById('printIdPhone').innerText = d.user.phone; if(base64Photo !== "") { document.getElementById('printIdPhoto').src = base64Photo; } document.getElementById('printIdQR').src = `https://api.qrserver.com/v1/create-qr-code/?size=50x50&data=${d.user.empId}`; document.getElementById('idCardModal').style.display='flex'; base64Photo = ""; }).catch(err => { alert("Error connecting to server!"); btn.innerText = "Create Account & Generate ID"; }); }
-        function loadAllStaff() { let b = document.getElementById('staffBody'); b.innerHTML = "<tr><td colspan='6'>Loading...</td></tr>"; fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: "getAllUsers", data: {} }) }).then(res => res.json()).then(d => { b.innerHTML = ""; d.user.list.forEach(s => { let statColor = s.status === 'Active' ? 'green' : 'red'; let photoHtml = `<img src="${s.photoUrl || 'https://via.placeholder.com/40'}" class="staff-avatar" onerror="this.src='https://via.placeholder.com/40'">`; let roleSelect = `<select id="role_${s.phone}"><option value="Operator" ${s.role=='Operator'?'selected':''}>Operator</option><option value="Cashier" ${s.role=='Cashier'?'selected':''}>Cashier</option><option value="Manager" ${s.role=='Manager'?'selected':''}>Manager</option><option value="Admin" ${s.role=='Admin'?'selected':''}>Admin</option></select>`; b.innerHTML += `<tr><td>${photoHtml} <b>${s.name}</b> <br><span style="font-size:10px; color:${statColor};">${s.status}</span></td><td>${s.role}</td><td style="color:${statColor}; font-weight:bold;">${s.status}</td><td><button onclick="openAccessModal('${s.name}', '${s.phone}', '${s.permissions}')" class="action-btn" style="background:#f39c12;">⚙️ Access</button></td><td>${roleSelect} <button onclick="changeStaffRole('${s.phone}', 'role_${s.phone}')" class="action-btn">Save</button></td><td><button onclick="toggleStaff('${s.phone}')" class="action-btn" style="background:#2ecc71;">Block</button> <button onclick="deleteStaff('${s.phone}')" class="action-btn" style="background:#e74c3c;"><i class="fas fa-trash"></i></button></td></tr>`; }); }); }
+        function loadAllStaff() {
+            let b = document.getElementById('staffBody');
+            b.innerHTML = "<tr><td colspan='6'>Loading...</td></tr>";
+            fetch(API_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: "getAllUsers", data: {} })
+            }).then(res => res.json()).then(d => {
+                b.innerHTML = "";
+                d.user.list.forEach(s => {
+                    let statColor = s.status === 'Active' ? 'green' : 'red';
+                    let photoHtml = `<img src="${s.photoUrl || 'https://via.placeholder.com/40'}" class="staff-avatar" onerror="this.src='https://via.placeholder.com/40'">`;
+                    let roleSelect = `<select id="role_${s.phone}">
+                        <option value="Operator" ${s.role=='Operator'?'selected':''}>Operator</option>
+                        <option value="Cashier" ${s.role=='Cashier'?'selected':''}>Cashier</option>
+                        <option value="Manager" ${s.role=='Manager'?'selected':''}>Manager</option>
+                        <option value="Admin" ${s.role=='Admin'?'selected':''}>Admin</option>
+                    </select>`;
+                    b.innerHTML += `<tr>
+                        <td>${photoHtml} <b>${s.name}</b> <br><span style="font-size:10px; color:${statColor};">${s.status}</span></td>
+                        <td>${s.role}</td>
+                        <td style="color:${statColor}; font-weight:bold;">${s.status}</td>
+                        <td><button onclick="openAccessModal('${s.name}', '${s.phone}', '${s.permissions}')" class="action-btn" style="background:#f39c12;">⚙️ Access</button></td>
+                        <td>${roleSelect} <button onclick="changeStaffRole('${s.phone}', 'role_${s.phone}')" class="action-btn">Save</button></td>
+                        <td>
+                            <button onclick="toggleStaff('${s.phone}')" class="action-btn" style="background:#2ecc71;">Block</button>
+                            <button onclick="deleteStaff('${s.phone}')" class="action-btn" style="background:#e74c3c;"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+                });
+            });
+        }
         function openAccessModal(name, phone, perms) { document.getElementById('accessStaffName').innerText = name; document.getElementById('accessStaffPhone').value = phone; let pArray = perms ? perms.split(",") : []; document.getElementById('chk_addCust').checked = pArray.includes("add_cust") || pArray.includes("all"); document.getElementById('chk_addTxn').checked = pArray.includes("add_txn") || pArray.includes("all"); document.getElementById('chk_viewKhata').checked = pArray.includes("view_khata") || pArray.includes("all"); document.getElementById('chk_viewReports').checked = pArray.includes("view_reports") || pArray.includes("all"); document.getElementById('accessModal').style.display = 'flex'; }
         function saveAccessSettings() { let phone = document.getElementById('accessStaffPhone').value; let newPerms = []; if(document.getElementById('chk_addCust').checked) newPerms.push("add_cust"); if(document.getElementById('chk_addTxn').checked) newPerms.push("add_txn"); if(document.getElementById('chk_viewKhata').checked) newPerms.push("view_khata"); if(document.getElementById('chk_viewReports').checked) newPerms.push("view_reports"); fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: "updatePermissions", data: {phone: phone, newPermissions: newPerms.join(",")} }) }).then(res => res.json()).then(d => { alert(d.message); document.getElementById('accessModal').style.display = 'none'; loadAllStaff(); }); }
         function changeStaffRole(phone, selectId) { let newRole = document.getElementById(selectId).value; if(confirm(`Change role to ${newRole}?`)) { fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: "updateStaffRole", data: {phone: phone, newRole: newRole} }) }).then(res => res.json()).then(d => { alert(d.message); loadAllStaff(); }); } }
