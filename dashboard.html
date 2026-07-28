@@ -175,7 +175,58 @@
         function openEditCust(phone, name, fname, email, address, group) { document.getElementById('editOldPhone').value = phone; document.getElementById('editName').value = name; document.getElementById('editFName').value = fname !== 'undefined' ? fname : ""; document.getElementById('editPhone').value = phone; document.getElementById('editEmail').value = email !== 'undefined' ? email : ""; document.getElementById('editAddress').value = address; let gSelect = document.getElementById('editGroup'); let opts = Array.from(gSelect.options).map(o => o.value); if(group && !opts.includes(group)) { gSelect.innerHTML += `<option value="${group}">${group}</option>`; } gSelect.value = group || 'General'; document.getElementById('editCustModal').style.display = 'flex'; }
         document.getElementById('editCustForm').onsubmit = (e) => { e.preventDefault(); const data = { oldPhone: document.getElementById('editOldPhone').value, name: document.getElementById('editName').value, fatherName: document.getElementById('editFName').value, phone: document.getElementById('editPhone').value, email: document.getElementById('editEmail').value, address: document.getElementById('editAddress').value, group: document.getElementById('editGroup').value }; fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: "editCustomer", data: data }) }).then(res => res.json()).then(d => { alert(d.message); document.getElementById('editCustModal').style.display = 'none'; loadAllCustomers(); }); }
         document.getElementById('customerForm').onsubmit = (e) => { e.preventDefault(); const data = { name: document.getElementById('custName').value, group: document.getElementById('custGroup').value, fatherName: document.getElementById('custFName').value, phone: document.getElementById('custPhone').value, email: document.getElementById('custEmail').value, dob: document.getElementById('custDOB').value, idProof: document.getElementById('custID').value, address: document.getElementById('custAddress').value }; fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: "addCustomer", data: data }) }).then(res => res.json()).then(d => { alert(d.message); e.target.reset(); }); }
-        function executeGlobalSearch() { const q = document.getElementById('mainSearchInput').value; if(!q) { alert("Kuch likhein!"); return; } fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: "searchCustomer", data: { searchQuery: q } }) }).then(res => res.json()).then(d => { const t = document.getElementById('searchResultTable'); const b = document.getElementById('searchResultBody'); if(d.status === "success") { t.style.display = "block"; b.innerHTML = `<tr><td><b>${d.user.name}</b></td><td>${d.user.phone}</td><td>${d.user.group || 'General'}</td><td>${d.user.address}</td><td><button onclick="viewHistory('${d.user.phone}','${d.user.name}')" class="action-btn">History</button> <button onclick="openEditCust('${d.user.phone}', '${d.user.name}', '${d.user.fname}', '${d.user.email}', '${d.user.address}', '${d.user.group}')" class="edit-btn"><i class="fas fa-edit"></i> Edit</button></td></tr>`; } else { alert("Nahi mila!"); t.style.display = "none"; } }); }
+        function executeGlobalSearch() {
+            const q = document.getElementById('mainSearchInput').value;
+            if(!q) { alert("Kuch likhein!"); return; }
+            fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: "searchCustomer", data: { searchQuery: q } }) }).then(res => res.json()).then(d => {
+                const t = document.getElementById('searchResultTable');
+                const b = document.getElementById('searchResultBody');
+                if(d.status === "success") {
+                    t.style.display = "block";
+                    b.innerHTML = "";
+                    const tr = document.createElement("tr");
+
+                    const tdName = document.createElement("td");
+                    const bName = document.createElement("b");
+                    bName.textContent = d.user.name;
+                    tdName.appendChild(bName);
+                    tr.appendChild(tdName);
+
+                    const tdPhone = document.createElement("td");
+                    tdPhone.textContent = d.user.phone;
+                    tr.appendChild(tdPhone);
+
+                    const tdGroup = document.createElement("td");
+                    tdGroup.textContent = d.user.group || 'General';
+                    tr.appendChild(tdGroup);
+
+                    const tdAddress = document.createElement("td");
+                    tdAddress.textContent = d.user.address;
+                    tr.appendChild(tdAddress);
+
+                    const tdAction = document.createElement("td");
+                    const btnHistory = document.createElement("button");
+                    btnHistory.className = "action-btn";
+                    btnHistory.textContent = "History";
+                    btnHistory.onclick = function() { viewHistory(d.user.phone, d.user.name); };
+                    tdAction.appendChild(btnHistory);
+
+                    tdAction.appendChild(document.createTextNode(" "));
+
+                    const btnEdit = document.createElement("button");
+                    btnEdit.className = "edit-btn";
+                    btnEdit.innerHTML = '<i class="fas fa-edit"></i> Edit';
+                    btnEdit.onclick = function() { openEditCust(d.user.phone, d.user.name, d.user.fname, d.user.email, d.user.address, d.user.group); };
+                    tdAction.appendChild(btnEdit);
+
+                    tr.appendChild(tdAction);
+                    b.appendChild(tr);
+                } else {
+                    alert("Nahi mila!");
+                    t.style.display = "none";
+                }
+            });
+        }
         function loadAllCustomers() { fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: "getAllCustomers", data: {} }) }).then(res => res.json()).then(d => { let b = document.getElementById('allCustBody'); b.innerHTML = ""; d.user.list.forEach(c => { b.innerHTML += `<tr><td>${c.name}</td><td>${c.phone}</td><td>${c.group || 'General'}</td><td><button onclick="viewHistory('${c.phone}','${c.name}')" class="action-btn">History</button> <button onclick="openEditCust('${c.phone}', '${c.name}', '${c.fname}', '${c.email}', '${c.address}', '${c.group}')" class="edit-btn"><i class="fas fa-edit"></i> Edit</button></td></tr>`; }); }); }
         function viewHistory(p, n) { document.getElementById('ht').innerText = "History: " + n; fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: "getHistory", data: { phone: p } }) }).then(res => res.json()).then(d => { let b = document.getElementById('hb'); b.innerHTML = ""; d.user.history.forEach(h => { b.innerHTML += `<tr><td>${new Date(h.date).toLocaleDateString()}</td><td>${h.service}</td><td>₹${h.amount}</td><td>${h.workStatus}</td></tr>`; }); document.getElementById('hModal').style.display = 'flex'; }); }
 
