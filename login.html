@@ -22,9 +22,10 @@
         </form>
     </div>
 
+    <script src="config.js"></script>
     <script>
         // YAHAN APNA GOOGLE SCRIPT URL DALEIN
-        const API_URL = "https://script.google.com/macros/s/AKfycbwpWgQgw2KoRI9Jv_Ra60ujdbweUTXU2CdL348X1EX45TQPm08T5pKOJCXasHxwiP5Fjg/exec"; 
+        const API_URL = CONFIG.API_URL_LOGIN;
 
         document.getElementById('loginForm').addEventListener('submit', function(e) {
             e.preventDefault();
