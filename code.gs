@@ -15,8 +15,10 @@ function doPost(e) {
     // 1. LOGIN
     if (action == "login") {
       var rows = ss.getSheetByName("Users").getDataRange().getValues(); 
+      var reqPhone = data.phone.toString().trim();
+      var reqPassword = data.password.toString().trim();
       for (var i = 1; i < rows.length; i++) {
-        if (rows[i][3].toString().trim() == data.phone.toString().trim() && rows[i][4].toString().trim() == data.password.toString().trim()) {
+        if (rows[i][3].toString().trim() == reqPhone && rows[i][4].toString().trim() == reqPassword) {
           if(rows[i][6] !== "Active") return res("error", "Account Blocked hai!");
           return res("success", "Login Successful", { name: rows[i][2], role: rows[i][5], permissions: rows[i][11] });
         }
