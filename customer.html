@@ -34,7 +34,7 @@
 <div class="header"><i class="fas fa-desktop"></i> Gyan IT - Self Service</div>
 
 <div class="container">
-    
+
     <div id="authSection">
         <div class="tabs">
             <button class="tab-btn active" id="tabQuick" onclick="switchTab('quick')">Quick Track</button>
@@ -47,7 +47,7 @@
             <div class="form-group"><label>Token / TXN ID</label><input type="text" id="trackId" placeholder="e.g., TXN-5001"></div>
             <div class="form-group"><label>Registered Mobile Number</label><input type="text" id="trackPhone" placeholder="10 Digit Mobile"></div>
             <button class="btn" onclick="trackStatus()" id="trackBtn">Check Status</button>
-            
+
             <div id="quickResult" style="display:none; margin-top:20px; padding:15px; background:#e8f4f8; border-radius:8px; text-align:center; border: 1px solid #d1e8ee;">
                 <h4 id="resService" style="margin:0 0 5px 0; color:#2c3e50;"></h4>
                 <span id="resStatus" class="status-badge"></span>
@@ -68,7 +68,7 @@
     <div id="dashSection" style="display:none;">
         <h2 id="welcomeText" style="color:#2c3e50; text-align:center;"></h2>
         <div id="dueAlert" class="due-alert" style="display:none;"></div>
-        
+
         <div class="card">
             <h3 style="margin-top:0; color:#e67e22; border-bottom: 2px solid #eee; padding-bottom:10px;"><i class="fas fa-spinner"></i> In-Process Work</h3>
             <div id="activeList">Loading...</div>
@@ -78,7 +78,7 @@
             <h3 style="margin-top:0; color:#2ecc71; border-bottom: 2px solid #eee; padding-bottom:10px;"><i class="fas fa-check-circle"></i> Service History & Downloads</h3>
             <div id="historyList"></div>
         </div>
-        
+
         <button class="btn" onclick="location.reload()" style="background:#7f8c8d; margin-bottom:10px;">Logout</button>
     </div>
 
@@ -88,7 +88,15 @@
 
 <script>
     // ⚠️ KHEMRAJ BHAI KA FINAL API URL ⚠️
-    const API_URL = "https://script.google.com/macros/s/AKfycbyhfNb1GCKUGX8tacDlZPqQdI-iB7vRSfiStRbVWjySFOvWzxkw_yQn7YIU7SQYaaOxLA/exec"; 
+    const API_URL = "https://script.google.com/macros/s/AKfycbyhfNb1GCKUGX8tacDlZPqQdI-iB7vRSfiStRbVWjySFOvWzxkw_yQn7YIU7SQYaaOxLA/exec";
+
+
+        function apiCall(action, data = {}) {
+            return fetch(API_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: action, data: data })
+            }).then(res => res.json());
+        }
 
     function switchTab(tab) {
         document.getElementById('tabQuick').classList.remove('active');
@@ -107,8 +115,7 @@
 
     function trackStatus() {
         let btn = document.getElementById('trackBtn'); let originalText = btn.innerText; btn.innerText = "Checking...";
-        fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: "trackStatus", data: { txnId: document.getElementById('trackId').value, phone: document.getElementById('trackPhone').value } }) })
-        .then(res => res.json()).then(d => {
+        apiCall("trackStatus", { txnId: document.getElementById('trackId').value, phone: document.getElementById('trackPhone').value }).then(d => {
             btn.innerText = originalText;
             if(d.status === "success") {
                 document.getElementById('quickResult').style.display = 'block';
@@ -128,14 +135,13 @@
 
     function customerLogin() {
         let btn = document.getElementById('loginBtn'); let originalText = btn.innerText; btn.innerText = "Logging in...";
-        fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: "customerLogin", data: { phone: document.getElementById('logPhone').value, dob: document.getElementById('logDob').value } }) })
-        .then(res => res.json()).then(d => {
+        apiCall("customerLogin", { phone: document.getElementById('logPhone').value, dob: document.getElementById('logDob').value }).then(d => {
             btn.innerText = originalText;
             if(d.status === "success") {
                 document.getElementById('authSection').style.display = 'none';
                 document.getElementById('dashSection').style.display = 'block';
                 document.getElementById('welcomeText').innerText = "Hello, " + d.user.name;
-                
+
                 if(Number(d.user.udhar) > 0) {
                     document.getElementById('dueAlert').style.display = 'block';
                     document.getElementById('dueAlert').innerText = "⚠️ Dhyan Dein: Aapka purana udhar ₹" + d.user.udhar + " bacha hai.";
