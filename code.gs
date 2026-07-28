@@ -3,7 +3,11 @@
  */
 
 // ⚠️ यहाँ अपने Google Drive फोल्डर की ID डालें ⚠️
-var PHOTO_FOLDER_ID = "1lcZoIIlEx3A8JgLmbeQxJ-KaZ7kdFxlB"; 
+var PHOTO_FOLDER_ID = "1lcZoIIlEx3A8JgLmbeQxJ-KaZ7kdFxlB";
+
+// Configuration Constants
+var DEFAULT_GROUPS = ["General", "VIP", "B2B / Partner"];
+var DEFAULT_GROUP_NAME = "General";
 
 function doPost(e) {
   var requestData = JSON.parse(e.postData.contents);
@@ -35,7 +39,7 @@ function doPost(e) {
     }
     if (action == "getGroups") {
       var sheet = ss.getSheetByName("Groups");
-      var list = ["General", "VIP", "B2B / Partner"]; 
+      var list = DEFAULT_GROUPS.slice();
       if(sheet) {
         var rows = sheet.getDataRange().getValues();
         for (var i = 1; i < rows.length; i++) { if(rows[i][0] && !list.includes(rows[i][0])) list.push(rows[i][0]); }
@@ -108,7 +112,7 @@ function doPost(e) {
     if (action == "getAllCustomers") {
       var rows = ss.getSheetByName("Customers").getDataRange().getValues();
       var list = [];
-      for (var i = 1; i < rows.length; i++) list.push({ name: rows[i][2], phone: rows[i][4], email: rows[i][5], address: rows[i][7], group: rows[i][11] || 'General', fname: rows[i][3] });
+      for (var i = 1; i < rows.length; i++) list.push({ name: rows[i][2], phone: rows[i][4], email: rows[i][5], address: rows[i][7], group: rows[i][11] || DEFAULT_GROUP_NAME, fname: rows[i][3] });
       return res("success", "Fetched", { list: list });
     }
 
@@ -158,7 +162,7 @@ function doPost(e) {
       }
       var groupMap = {};
       for(var j = 1; j < custRows.length; j++) {
-         var g = custRows[j][11] || 'General'; var cName = custRows[j][2]; var cPhone = custRows[j][4];
+         var g = custRows[j][11] || DEFAULT_GROUP_NAME; var cName = custRows[j][2]; var cPhone = custRows[j][4];
          if(!groupMap[g]) groupMap[g] = []; groupMap[g].push({name: cName, phone: cPhone});
       }
       var serviceReport = Object.keys(serviceMap).map(function(k) { return { service: k, count: serviceMap[k].count, revenue: serviceMap[k].revenue }; });
