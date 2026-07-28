@@ -16,7 +16,12 @@ function doPost(e) {
     if (action == "login") {
       var rows = ss.getSheetByName("Users").getDataRange().getValues(); 
       for (var i = 1; i < rows.length; i++) {
-        if (rows[i][3].toString().trim() == data.phone.toString().trim() && rows[i][4].toString().trim() == data.password.toString().trim()) {
+        var storedPhone = rows[i][3].toString().trim();
+        var storedPassword = rows[i][4].toString().trim();
+        var inputPhone = data.phone.toString().trim();
+        var inputPassword = data.password.toString().trim();
+
+        if (storedPhone == inputPhone && verifyPassword(inputPassword, storedPassword)) {
           if(rows[i][6] !== "Active") return res("error", "Account Blocked hai!");
           return res("success", "Login Successful", { name: rows[i][2], role: rows[i][5], permissions: rows[i][11] });
         }
@@ -60,7 +65,8 @@ function doPost(e) {
         } catch(err) { photoUrl = ""; }
       }
       var defaultPerms = (data.role === "Admin" || data.role === "Manager") ? "all" : "add_cust,add_txn";
-      sheet.appendRow([sheet.getLastRow(), empId, data.fullName, data.phone, data.password, data.role, "Active", new Date(), data.fName, data.email, data.idNum, defaultPerms, photoUrl]);
+      var hashedPassword = hashPassword(data.password.toString().trim());
+      sheet.appendRow([sheet.getLastRow(), empId, data.fullName, data.phone, hashedPassword, data.role, "Active", new Date(), data.fName, data.email, data.idNum, defaultPerms, photoUrl]);
       return res("success", "Staff Added Successfully!", { empId: empId, name: data.fullName, role: data.role, phone: data.phone, photoUrl: photoUrl });
     }
     if (action == "getAllUsers") {
@@ -174,4 +180,29 @@ function res(status, msg, userObj = null) {
   var output = {"status": status, "message": msg};
   if(userObj) output.user = userObj;
   return ContentService.createTextOutput(JSON.stringify(output)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function generateSalt() {
+  return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+}
+
+function hashPassword(password, salt) {
+  if (!salt) salt = generateSalt();
+  var signature = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + password);
+  var hash = signature.map(function(byte) {
+    var v = (byte < 0) ? 256 + byte : byte;
+    return ("0" + v.toString(16)).slice(-2);
+  }).join("");
+  return "$sha256$" + salt + "$" + hash;
+}
+
+function verifyPassword(inputPassword, storedPassword) {
+  if (storedPassword.indexOf("$sha256$") === 0) {
+    var parts = storedPassword.split("$");
+    var salt = parts[2];
+    var expectedHash = hashPassword(inputPassword, salt);
+    return storedPassword === expectedHash;
+  } else {
+    return storedPassword === inputPassword;
+  }
 }
