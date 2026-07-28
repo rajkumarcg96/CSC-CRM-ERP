@@ -14,11 +14,25 @@ function doPost(e) {
   try {
     // 1. LOGIN
     if (action == "login") {
-      var rows = ss.getSheetByName("Users").getDataRange().getValues(); 
+      var rows = ss.getSheetByName("Users").getDataRange().getValues();
+      var inputPhone = data.phone.toString().trim();
+      var inputPassword = data.password.toString().trim();
+      var hashedInputPassword = hashPassword(inputPassword);
+
       for (var i = 1; i < rows.length; i++) {
-        if (rows[i][3].toString().trim() == data.phone.toString().trim() && rows[i][4].toString().trim() == data.password.toString().trim()) {
-          if(rows[i][6] !== "Active") return res("error", "Account Blocked hai!");
-          return res("success", "Login Successful", { name: rows[i][2], role: rows[i][5], permissions: rows[i][11] });
+        var rowPhone = rows[i][3].toString().trim();
+        var rowPassword = rows[i][4].toString().trim();
+        if (rowPhone == inputPhone) {
+          if (rowPassword == hashedInputPassword || rowPassword == inputPassword) {
+            if(rows[i][6] !== "Active") return res("error", "Account Blocked hai!");
+
+            // Migrate plaintext to hash
+            if (rowPassword == inputPassword && rowPassword !== hashedInputPassword) {
+              ss.getSheetByName("Users").getRange(i+1, 5).setValue(hashedInputPassword);
+            }
+
+            return res("success", "Login Successful", { name: rows[i][2], role: rows[i][5], permissions: rows[i][11] });
+          }
         }
       }
       return res("error", "Galat Mobile Number ya Password!");
@@ -60,7 +74,8 @@ function doPost(e) {
         } catch(err) { photoUrl = ""; }
       }
       var defaultPerms = (data.role === "Admin" || data.role === "Manager") ? "all" : "add_cust,add_txn";
-      sheet.appendRow([sheet.getLastRow(), empId, data.fullName, data.phone, data.password, data.role, "Active", new Date(), data.fName, data.email, data.idNum, defaultPerms, photoUrl]);
+      var hashedPassword = hashPassword(data.password.toString());
+      sheet.appendRow([sheet.getLastRow(), empId, data.fullName, data.phone, hashedPassword, data.role, "Active", new Date(), data.fName, data.email, data.idNum, defaultPerms, photoUrl]);
       return res("success", "Staff Added Successfully!", { empId: empId, name: data.fullName, role: data.role, phone: data.phone, photoUrl: photoUrl });
     }
     if (action == "getAllUsers") {
@@ -168,6 +183,12 @@ function doPost(e) {
     }
 
   } catch (err) { return res("error", "Server Error: " + err.toString()); }
+}
+
+function hashPassword(password) {
+  var secret = PropertiesService.getScriptProperties().getProperty('JWT_SECRET') || 'default_secret';
+  var signature = Utilities.computeHmacSha256Signature(password.toString().trim(), secret);
+  return Utilities.base64EncodeWebSafe(signature);
 }
 
 function res(status, msg, userObj = null) {
