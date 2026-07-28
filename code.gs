@@ -144,15 +144,18 @@ function doPost(e) {
     if (action == "getKhata") { var rows=ss.getSheetByName("Customers").getDataRange().getValues(); var khata=[]; for(var i=1;i<rows.length;i++){ if(Number(rows[i][9])>0) khata.push({name:rows[i][2], phone:rows[i][4], balance:rows[i][9]}); } return res("success","Khata Fetched",{list:khata}); }
 
     // 8. DASHBOARD & REPORTS (ALL 5 REPORTS)
-    if (action == "getDashboardStats") { var txnRows=ss.getSheetByName("Transactions").getDataRange().getValues(); var today=new Date().toLocaleDateString(); var stats={col:0,pen:0,pro:0,tasks:0}; for(var i=1;i<txnRows.length;i++){ if(new Date(txnRows[i][2]).toLocaleDateString()===today){ stats.tasks++; if(txnRows[i][10].toString().includes("Paid")){ stats.col+=Number(txnRows[i][9])||0; stats.pro+=Number(txnRows[i][8])||0; } else{ stats.pen+=Number(txnRows[i][9])||0; } } } return res("success","Stats Fetched",stats); }
+    if (action == "getDashboardStats") { var txnRows=ss.getSheetByName("Transactions").getDataRange().getValues(); var dObj=new Date(); var dY=dObj.getFullYear(), dM=dObj.getMonth(), dD=dObj.getDate(); var stats={col:0,pen:0,pro:0,tasks:0}; for(var i=1;i<txnRows.length;i++){ var rObj=txnRows[i][2] instanceof Date?txnRows[i][2]:new Date(txnRows[i][2]); if(rObj.getDate()===dD&&rObj.getMonth()===dM&&rObj.getFullYear()===dY){ stats.tasks++; if(txnRows[i][10].toString().includes("Paid")){ stats.col+=Number(txnRows[i][9])||0; stats.pro+=Number(txnRows[i][8])||0; } else{ stats.pen+=Number(txnRows[i][9])||0; } } } return res("success","Stats Fetched",stats); }
     if (action == "getReports") {
       var txnRows = ss.getSheetByName("Transactions").getDataRange().getValues();
       var custRows = ss.getSheetByName("Customers").getDataRange().getValues();
-      var filterDateStr = data.reportDate ? new Date(data.reportDate).toLocaleDateString() : new Date().toLocaleDateString();
+      var fDateObj = data.reportDate ? new Date(data.reportDate) : new Date();
+      var fY = fDateObj.getFullYear(), fM = fDateObj.getMonth(), fD = fDateObj.getDate();
       var todayReport = []; var serviceMap = {}; var customerMap = {};
       for (var i = 1; i < txnRows.length; i++) {
-        var rowDate = new Date(txnRows[i][2]).toLocaleDateString(); var phone = txnRows[i][3]; var srv = txnRows[i][4]; var amt = Number(txnRows[i][9]) || 0;
-        if (rowDate === filterDateStr) todayReport.push({ id: txnRows[i][1], phone: phone, service: srv, amount: amt, operator: txnRows[i][5] });
+        var rObj = txnRows[i][2] instanceof Date ? txnRows[i][2] : new Date(txnRows[i][2]);
+        var isMatch = (rObj.getDate() === fD && rObj.getMonth() === fM && rObj.getFullYear() === fY);
+        var phone = txnRows[i][3]; var srv = txnRows[i][4]; var amt = Number(txnRows[i][9]) || 0;
+        if (isMatch) todayReport.push({ id: txnRows[i][1], phone: phone, service: srv, amount: amt, operator: txnRows[i][5] });
         if (!serviceMap[srv]) serviceMap[srv] = { count: 0, revenue: 0 }; serviceMap[srv].count++; serviceMap[srv].revenue += amt;
         if (!customerMap[phone]) customerMap[phone] = { count: 0, revenue: 0 }; customerMap[phone].count++; customerMap[phone].revenue += amt;
       }
