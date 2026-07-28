@@ -149,21 +149,12 @@ function doPost(e) {
       var txnRows = ss.getSheetByName("Transactions").getDataRange().getValues();
       var custRows = ss.getSheetByName("Customers").getDataRange().getValues();
       var filterDateStr = data.reportDate ? new Date(data.reportDate).toLocaleDateString() : new Date().toLocaleDateString();
-      var todayReport = []; var serviceMap = {}; var customerMap = {};
-      for (var i = 1; i < txnRows.length; i++) {
-        var rowDate = new Date(txnRows[i][2]).toLocaleDateString(); var phone = txnRows[i][3]; var srv = txnRows[i][4]; var amt = Number(txnRows[i][9]) || 0;
-        if (rowDate === filterDateStr) todayReport.push({ id: txnRows[i][1], phone: phone, service: srv, amount: amt, operator: txnRows[i][5] });
-        if (!serviceMap[srv]) serviceMap[srv] = { count: 0, revenue: 0 }; serviceMap[srv].count++; serviceMap[srv].revenue += amt;
-        if (!customerMap[phone]) customerMap[phone] = { count: 0, revenue: 0 }; customerMap[phone].count++; customerMap[phone].revenue += amt;
-      }
-      var groupMap = {};
-      for(var j = 1; j < custRows.length; j++) {
-         var g = custRows[j][11] || 'General'; var cName = custRows[j][2]; var cPhone = custRows[j][4];
-         if(!groupMap[g]) groupMap[g] = []; groupMap[g].push({name: cName, phone: cPhone});
-      }
-      var serviceReport = Object.keys(serviceMap).map(function(k) { return { service: k, count: serviceMap[k].count, revenue: serviceMap[k].revenue }; });
-      var customerReport = Object.keys(customerMap).map(function(k) { return { phone: k, count: customerMap[k].count, revenue: customerMap[k].revenue }; });
-      var groupReport = Object.keys(groupMap).map(function(k) { return { group: k, customers: groupMap[k] }; });
+
+      var todayReport = buildTodayReport(txnRows, filterDateStr);
+      var serviceReport = buildServiceReport(txnRows);
+      var customerReport = buildCustomerReport(txnRows);
+      var groupReport = buildGroupReport(custRows);
+
       return res("success", "Reports fetched", { today: todayReport, serviceWise: serviceReport, customerWise: customerReport, groupWise: groupReport });
     }
 
@@ -174,4 +165,54 @@ function res(status, msg, userObj = null) {
   var output = {"status": status, "message": msg};
   if(userObj) output.user = userObj;
   return ContentService.createTextOutput(JSON.stringify(output)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function buildTodayReport(txnRows, filterDateStr) {
+  var todayReport = [];
+  for (var i = 1; i < txnRows.length; i++) {
+    var rowDate = new Date(txnRows[i][2]).toLocaleDateString();
+    var phone = txnRows[i][3];
+    var srv = txnRows[i][4];
+    var amt = Number(txnRows[i][9]) || 0;
+    if (rowDate === filterDateStr) {
+      todayReport.push({ id: txnRows[i][1], phone: phone, service: srv, amount: amt, operator: txnRows[i][5] });
+    }
+  }
+  return todayReport;
+}
+
+function buildServiceReport(txnRows) {
+  var serviceMap = {};
+  for (var i = 1; i < txnRows.length; i++) {
+    var srv = txnRows[i][4];
+    var amt = Number(txnRows[i][9]) || 0;
+    if (!serviceMap[srv]) serviceMap[srv] = { count: 0, revenue: 0 };
+    serviceMap[srv].count++;
+    serviceMap[srv].revenue += amt;
+  }
+  return Object.keys(serviceMap).map(function(k) { return { service: k, count: serviceMap[k].count, revenue: serviceMap[k].revenue }; });
+}
+
+function buildCustomerReport(txnRows) {
+  var customerMap = {};
+  for (var i = 1; i < txnRows.length; i++) {
+    var phone = txnRows[i][3];
+    var amt = Number(txnRows[i][9]) || 0;
+    if (!customerMap[phone]) customerMap[phone] = { count: 0, revenue: 0 };
+    customerMap[phone].count++;
+    customerMap[phone].revenue += amt;
+  }
+  return Object.keys(customerMap).map(function(k) { return { phone: k, count: customerMap[k].count, revenue: customerMap[k].revenue }; });
+}
+
+function buildGroupReport(custRows) {
+  var groupMap = {};
+  for(var j = 1; j < custRows.length; j++) {
+    var g = custRows[j][11] || 'General';
+    var cName = custRows[j][2];
+    var cPhone = custRows[j][4];
+    if(!groupMap[g]) groupMap[g] = [];
+    groupMap[g].push({name: cName, phone: cPhone});
+  }
+  return Object.keys(groupMap).map(function(k) { return { group: k, customers: groupMap[k] }; });
 }
