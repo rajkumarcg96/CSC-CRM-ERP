@@ -70,7 +70,7 @@ function doPost(e) {
       return res("success", "Fetched", { list: list });
     }
     if (action == "updatePermissions") { var sheet=ss.getSheetByName("Users"); var rows=sheet.getDataRange().getValues(); for(var i=1;i<rows.length;i++){ if(rows[i][3].toString()===data.phone.toString()){ sheet.getRange(i+1,12).setValue(data.newPermissions); return res("success","Settings Updated!"); } } }
-    if (action == "deleteStaff") { var sheet=ss.getSheetByName("Users"); var rows=sheet.getDataRange().getValues(); for(var i=1;i<rows.length;i++){ if(rows[i][3].toString()===data.phone.toString()){ sheet.deleteRow(i+1); return res("success","Staff Deleted!"); } } }
+    if (action == "deleteStaff") { var sheet=ss.getSheetByName("Users"); var rows=sheet.getDataRange().getValues(); for(var i=rows.length-1;i>=1;i--){ if(rows[i][3].toString()===data.phone.toString()){ sheet.deleteRow(i+1); return res("success","Staff Deleted!"); } } }
     if (action == "updateStaffRole") { var sheet=ss.getSheetByName("Users"); var rows=sheet.getDataRange().getValues(); for(var i=1;i<rows.length;i++){ if(rows[i][3].toString()===data.phone.toString()){ sheet.getRange(i+1,6).setValue(data.newRole); return res("success","Role Updated!"); } } }
     if (action == "toggleStaffStatus") { var sheet=ss.getSheetByName("Users"); var rows=sheet.getDataRange().getValues(); for(var i=1;i<rows.length;i++){ if(rows[i][3].toString()===data.phone.toString()){ var newStatus=rows[i][6]==="Active"?"Blocked":"Active"; sheet.getRange(i+1,7).setValue(newStatus); return res("success","Status updated"); } } }
 
