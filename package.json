@@ -1,0 +1,25 @@
+{
+  "name": "app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rajkumarcg96/CSC-CRM-ERP.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/rajkumarcg96/CSC-CRM-ERP/issues"
+  },
+  "homepage": "https://github.com/rajkumarcg96/CSC-CRM-ERP#readme",
+  "devDependencies": {
+    "jest": "^30.4.2",
+    "jsdom": "^21.1.2"
+  }
+}
