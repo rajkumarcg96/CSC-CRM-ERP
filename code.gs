@@ -69,10 +69,40 @@ function doPost(e) {
       for (var i = 1; i < rows.length; i++) list.push({ empId: rows[i][1], name: rows[i][2], phone: rows[i][3], role: rows[i][5], status: rows[i][6], permissions: rows[i][11], photo: rows[i][12] });
       return res("success", "Fetched", { list: list });
     }
-    if (action == "updatePermissions") { var sheet=ss.getSheetByName("Users"); var rows=sheet.getDataRange().getValues(); for(var i=1;i<rows.length;i++){ if(rows[i][3].toString()===data.phone.toString()){ sheet.getRange(i+1,12).setValue(data.newPermissions); return res("success","Settings Updated!"); } } }
-    if (action == "deleteStaff") { var sheet=ss.getSheetByName("Users"); var rows=sheet.getDataRange().getValues(); for(var i=1;i<rows.length;i++){ if(rows[i][3].toString()===data.phone.toString()){ sheet.deleteRow(i+1); return res("success","Staff Deleted!"); } } }
-    if (action == "updateStaffRole") { var sheet=ss.getSheetByName("Users"); var rows=sheet.getDataRange().getValues(); for(var i=1;i<rows.length;i++){ if(rows[i][3].toString()===data.phone.toString()){ sheet.getRange(i+1,6).setValue(data.newRole); return res("success","Role Updated!"); } } }
-    if (action == "toggleStaffStatus") { var sheet=ss.getSheetByName("Users"); var rows=sheet.getDataRange().getValues(); for(var i=1;i<rows.length;i++){ if(rows[i][3].toString()===data.phone.toString()){ var newStatus=rows[i][6]==="Active"?"Blocked":"Active"; sheet.getRange(i+1,7).setValue(newStatus); return res("success","Status updated"); } } }
+    if (action == "updatePermissions") {
+      var sheet = ss.getSheetByName("Users");
+      var rowIndex = findUserRowByPhone(sheet, data.phone);
+      if (rowIndex !== -1) {
+        sheet.getRange(rowIndex, 12).setValue(data.newPermissions);
+        return res("success", "Settings Updated!");
+      }
+    }
+    if (action == "deleteStaff") {
+      var sheet = ss.getSheetByName("Users");
+      var rowIndex = findUserRowByPhone(sheet, data.phone);
+      if (rowIndex !== -1) {
+        sheet.deleteRow(rowIndex);
+        return res("success", "Staff Deleted!");
+      }
+    }
+    if (action == "updateStaffRole") {
+      var sheet = ss.getSheetByName("Users");
+      var rowIndex = findUserRowByPhone(sheet, data.phone);
+      if (rowIndex !== -1) {
+        sheet.getRange(rowIndex, 6).setValue(data.newRole);
+        return res("success", "Role Updated!");
+      }
+    }
+    if (action == "toggleStaffStatus") {
+      var sheet = ss.getSheetByName("Users");
+      var rowIndex = findUserRowByPhone(sheet, data.phone);
+      if (rowIndex !== -1) {
+        var statusCell = sheet.getRange(rowIndex, 7);
+        var newStatus = statusCell.getValue() === "Active" ? "Blocked" : "Active";
+        statusCell.setValue(newStatus);
+        return res("success", "Status updated");
+      }
+    }
 
     // 4. CUSTOMER MODULE (WITH EDIT & GROUP)
     if (action == "addCustomer") {
@@ -174,4 +204,14 @@ function res(status, msg, userObj = null) {
   var output = {"status": status, "message": msg};
   if(userObj) output.user = userObj;
   return ContentService.createTextOutput(JSON.stringify(output)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function findUserRowByPhone(sheet, phone) {
+  var rows = sheet.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][3].toString() === phone.toString()) {
+      return i + 1; // Return the 1-based row index (as used in Google Sheets)
+    }
+  }
+  return -1;
 }
