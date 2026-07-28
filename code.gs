@@ -157,8 +157,8 @@ function doPost(e) {
         if (!customerMap[phone]) customerMap[phone] = { count: 0, revenue: 0 }; customerMap[phone].count++; customerMap[phone].revenue += amt;
       }
       var groupMap = {};
-      for(var j = 1; j < custRows.length; j++) {
-         var g = custRows[j][11] || 'General'; var cName = custRows[j][2]; var cPhone = custRows[j][4];
+      for(let j = 1; j < custRows.length; j++) {
+         let g = custRows[j][11] || 'General'; let cName = custRows[j][2]; let cPhone = custRows[j][4];
          if(!groupMap[g]) groupMap[g] = []; groupMap[g].push({name: cName, phone: cPhone});
       }
       var serviceReport = Object.keys(serviceMap).map(function(k) { return { service: k, count: serviceMap[k].count, revenue: serviceMap[k].revenue }; });
